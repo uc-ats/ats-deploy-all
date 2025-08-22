@@ -4,13 +4,27 @@ services:
   ats-nlp:
     build:
       context: ../ats-nlp
-      dockerfile: app/Dockerfile
+      dockerfile: Dockerfile
     container_name: ats-nlp
     ports:
-      - "5000:5000"
+      - "5001:5000"
     environment:
-      - PYTHONUNBUFFERED=1
-    restart: always
+      PYTHONUNBUFFERED: "1"
+      HF_HOME: /app/.cache/huggingface
+      TRANSFORMERS_CACHE: /app/.cache/huggingface
+      # Add explicit environment for better debugging
+      PYTHONPATH: /app/src
+    volumes:
+      # persist models + allow retrain data to survive container restarts
+      - ../ats-nlp/data:/app/data
+    restart: unless-stopped
+    # Add health check to docker-compose for better monitoring
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   service-registry:
     build:
